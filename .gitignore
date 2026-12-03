@@ -1,0 +1,12 @@
+# 构建产物
+out/
+*.apk
+*.idsig
+*.keystore
+*.jks
+
+# 临时
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

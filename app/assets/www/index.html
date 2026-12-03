@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>微聊</title>
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* 启动自检：任何脚本错误都直接显示在屏幕上，绝不静默白屏 */
+window.__diag = function (text, fatal) {
+  try {
+    var d = document.getElementById('bootDiag');
+    if (!d) return;
+    d.style.display = 'block';
+    d.style.background = fatal ? '#fff0f0' : '#ffffff';
+    d.style.color = fatal ? '#c0392b' : '#333333';
+    d.innerHTML = '<b>启动诊断</b><br>' + text;
+    if (fatal) d.style.borderColor = '#e75e58';
+  } catch (e) {}
+};
+window.onerror = function (msg, src, line, col, err) {
+  var detail = (msg || 'unknown') + '<br>at ' + (src || '?') + ':' + line + ':' + col;
+  if (err && err.stack) detail += '<br><small>' + String(err.stack).split('\n').slice(0, 4).join('<br>') + '</small>';
+  window.__diag(detail, true);
+  return false;
+};
+window.addEventListener('unhandledrejection', function (e) {
+  window.__diag('Promise 异常：' + (e.reason && (e.reason.message || e.reason)), true);
+});
+</script>
+</head>
+<body>
+<div id="bootDiag" style="position:fixed;left:0;top:0;right:0;z-index:9999;display:block;padding:14px;font:13px/1.5 -apple-system,sans-serif;background:#fff;color:#333;border-bottom:2px solid #58be6a;word-break:break-all">正在启动…</div>
+<div id="stage">
+  <!-- ===== 通用顶栏（状态栏 + 导航栏） ===== -->
+  <div id="chrome">
+    <div class="navbar">
+      <button class="nav-back" id="navBack" aria-label="返回"></button>
+      <h1 class="nav-title" id="navTitle"></h1>
+      <button class="nav-action" id="navAction"></button>
+    </div>
+  </div>
+
+  <!-- ===== 页面容器 ===== -->
+  <div id="pages">
+
+    <!-- 登录 -->
+    <section class="page" id="p-login" data-page="login">
+      <div class="login-body">
+        <div class="login-logo">微</div>
+        <div class="login-title">微聊</div>
+        <div class="login-form">
+          <div class="login-row"><input id="loginPhone" type="tel" inputmode="numeric" maxlength="20" value="13800138000" autocomplete="off"></div>
+          <div class="login-row"><input id="loginPwd" type="password" maxlength="32" value="12345678" autocomplete="off"></div>
+          <button class="btn-primary login-btn" id="loginBtn">登录</button>
+          <div class="login-links">
+            <a data-link="login" class="login-link is-active">登录</a>
+            <a data-link="register" class="login-link">注册</a>
+            <a data-link="forgot" class="login-link">忘记密码</a>
+          </div>
+        </div>
+        <p class="login-agree">已阅读并同意《微聊用户协议》和<br>《隐私保护指引》</p>
+      </div>
+    </section>
+
+    <!-- 消息列表 -->
+    <section class="page" id="p-chats" data-page="chats" data-tab="chats">
+      <div class="scroll" id="chatListScroll">
+        <div class="searchbar"><span class="search-ico"></span><span class="search-ph">搜索</span></div>
+        <div class="chat-list" id="chatList"></div>
+      </div>
+    </section>
+
+    <!-- 搜索 -->
+    <section class="page" id="p-search" data-page="search">
+      <div class="search-head">
+        <input id="searchInput" type="text" placeholder="搜索联系人 / 聊天记录 / 朋友圈 / 里推笔记" autocomplete="off">
+        <button id="searchGo">搜索</button>
+      </div>
+      <div class="scroll" id="searchResults"></div>
+    </section>
+
+    <!-- 通讯录 -->
+    <section class="page" id="p-contacts" data-page="contacts" data-tab="contacts">
+      <div class="scroll" id="contactList"></div>
+    </section>
+
+    <!-- 发现 -->
+    <section class="page" id="p-discover" data-page="discover" data-tab="discover">
+      <div class="scroll" id="discoverList"></div>
+    </section>
+
+    <!-- 我 -->
+    <section class="page" id="p-me" data-page="me" data-tab="me">
+      <div class="scroll" id="meScroll"></div>
+    </section>
+
+    <!-- 聊天页 -->
+    <section class="page page-chat" id="p-chat" data-page="chat">
+      <div class="scroll chat-scroll" id="chatScroll"><div class="chat-body" id="chatBody"></div></div>
+      <div class="inputbar">
+        <div class="inputbar-box"><input id="chatInput" type="text" placeholder="输入消息" autocomplete="off"></div>
+        <button class="inputbar-plus" id="chatPlus" aria-label="更多"></button>
+        <button class="inputbar-send" id="chatSend">发送</button>
+      </div>
+    </section>
+
+
+    <!-- 线下见面（独立页面） -->
+    <section class="page page-chat" id="p-meet" data-page="meet">
+      <div class="scroll meet-scroll" id="meetScroll"><div class="meet-body" id="meetBody"></div></div>
+      <div class="inputbar">
+        <div class="inputbar-box"><input id="meetInput" type="text" placeholder="当面说点什么…" autocomplete="off"></div>
+        <button class="inputbar-send" id="meetSend">发送</button>
+      </div>
+    </section>
+
+
+    <!-- 查看原图 / 画面细节提问 -->
+    <section class="page page-chat" id="p-media" data-page="media">
+      <div class="scroll media-scroll" id="mediaScroll"><div class="media-body" id="mediaBody"></div></div>
+      <div class="inputbar">
+        <div class="inputbar-box"><input id="mediaInput" type="text" placeholder="就这张图/这段视频问点什么…" autocomplete="off"></div>
+        <button class="inputbar-send" id="mediaSend">发送</button>
+      </div>
+    </section>
+
+    <!-- 添加朋友 -->
+    <section class="page" id="p-add" data-page="add">
+      <div class="scroll" id="addForm"></div>
+    </section>
+
+    <!-- 朋友资料 -->
+    <section class="page" id="p-edit" data-page="edit">
+      <div class="scroll" id="editForm"></div>
+    </section>
+
+    <!-- 详细资料 -->
+    <section class="page" id="p-card" data-page="card">
+      <div class="scroll" id="cardBody"></div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="p-settings" data-page="settings">
+      <div class="scroll" id="settingsList"></div>
+    </section>
+
+    <!-- AI 模型 -->
+    <section class="page" id="p-api" data-page="api">
+      <div class="scroll" id="apiForm"></div>
+    </section>
+
+    <!-- 角色关联 -->
+    <section class="page" id="p-relations" data-page="relations">
+      <div class="scroll" id="relationsBody"></div>
+    </section>
+
+    <!-- 系统级提示词 -->
+    <section class="page" id="p-prompts" data-page="prompts">
+      <div class="scroll" id="promptsBody"></div>
+    </section>
+
+
+    <!-- 记忆管理 -->
+    <section class="page" id="p-memory" data-page="memory"><div class="scroll" id="memoryList"></div></section>
+    <section class="page" id="p-memchar" data-page="memchar"><div class="scroll" id="memCharBody"></div></section>
+
+    <!-- 存档管理 -->
+    <section class="page" id="p-saves" data-page="saves">
+      <div class="scroll" id="savesBody"></div>
+    </section>
+
+    <!-- 朋友圈 -->
+    <section class="page" id="p-moments" data-page="moments">
+      <div class="pull-tip" id="pullTip">下拉刷新</div>
+      <div class="scroll" id="momentsBody"></div>
+    </section>
+
+    <!-- 我的资料 -->
+    <section class="page" id="p-meprofile" data-page="meprofile">
+      <div class="scroll" id="meprofileBody"></div>
+    </section>
+
+    <!-- 角色朋友圈 -->
+    <section class="page" id="p-usermoments" data-page="usermoments">
+      <div class="scroll" id="usermomentsBody"></div>
+    </section>
+  
+    <section class="page" id="p-wf" data-page="wf"><div class="scroll" id="wfHub"></div></section>
+    <section class="page" id="p-wfdm" data-page="wfdm"><div class="scroll" id="wfDmList"></div></section>
+    <section class="page page-chat" id="p-wfchat" data-page="wfchat">
+      <div class="scroll chat-scroll" id="wfChatScroll"><div class="chat-body" id="wfChatBody"></div></div>
+      <div class="inputbar">
+        <div class="inputbar-box"><input id="wfChatInput" type="text" placeholder="发消息…" autocomplete="off"></div>
+        <button class="inputbar-send" id="wfChatSend">发送</button>
+      </div>
+    </section>
+    <section class="page" id="p-wffeed" data-page="wffeed"><div class="scroll" id="wfFeed"></div></section>
+    <section class="page" id="p-wfadult" data-page="wfadult"><div class="scroll" id="wfAdult"></div></section>
+    <section class="page" id="p-wfbook" data-page="wfbook"><div class="scroll" id="wfBook"></div></section>
+    <section class="page" id="p-wfnote" data-page="wfnote"><div class="scroll" id="wfNote"></div></section>
+    <section class="page" id="p-wfblogger" data-page="wfblogger"><div class="scroll" id="wfBlogger"></div></section>
+
+  </div>
+
+  <!-- ===== 底部 tab 栏 ===== -->
+  <nav id="tabbar">
+    <a class="tab" data-tab="chats"><span class="tab-ico"></span><span class="tab-lb">消息</span></a>
+    <a class="tab" data-tab="contacts"><span class="tab-ico"></span><span class="tab-lb">通讯录</span></a>
+    <a class="tab" data-tab="discover"><span class="tab-ico"></span><span class="tab-lb">发现</span></a>
+    <a class="tab" data-tab="me"><span class="tab-ico"></span><span class="tab-lb">我</span></a>
+  </nav>
+
+    <!-- ===== 里推 WeFuck ===== -->
+
+
+
+
+
+
+
+
+  <!-- ===== 浮层 ===== -->
+  <div id="toast" class="toast"></div>
+  <div id="sheet" class="sheet-mask"><div class="sheet"><div class="sheet-title" id="sheetTitle"></div><div class="sheet-body" id="sheetBody"></div><button class="sheet-cancel" id="sheetCancel">取消</button></div></div>
+</div>
+<script src="js/seed.js"></script>
+<script src="js/store.js"></script>
+<script src="js/prompts2.js"></script>
+  <script src="js/api.js"></script>
+<script src="js/worldbooks.js"></script>
+<script src="js/wefuck.js"></script>
+<script src="js/ui.js"></script>
+<script>
+/* 兜底检查：脚本是否真的跑起来了 */
+setTimeout(function () {
+  var d = document.getElementById('bootDiag');
+  if (!d || d.style.display === 'none') return;
+  if (window.__UI && window.__UI.render) {
+    d.style.display = 'none';   // 已正常渲染
+  } else {
+    window.__diag('页面脚本未完成初始化（可能是 WebView 版本过低或脚本被拦截）。<br>请在手机浏览器打开此页对比，或把本页截图发我。', true);
+  }
+}, 2500);
+</script>
+</body>
+</html>
